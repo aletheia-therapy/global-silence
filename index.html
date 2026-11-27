@@ -3345,7 +3345,13 @@ function SALASPOT(){
     let ok=true; for(let k=0;k<8&&ok;k++){ const aa=k/8*Math.PI*2; if(!walkable(x+Math.cos(aa)*2.6,z+Math.sin(aa)*2.6)) ok=false; } if(!ok) continue;
     const clear=Math.min(...things.map(([tx,tz,tr])=>Math.hypot(x-tx,z-tz)-tr)); if(clear<2.6) continue;
     const score=clear-r*.35; if(!best||score>best[2]) best=[x,z,score]; }
-  return best&&[best[0],best[1]];
+  if(!best) return null;
+  // then halfway on towards that rock shelter, on the nearest open ground to that point
+  const tx=(best[0]+near[0])/2, tz=(best[1]+near[1])/2; let mid=null;
+  for(let r=0;r<7;r+=.35) { for(let a=0;a<Math.PI*2;a+=.2){ const x=tx+Math.cos(a)*r, z=tz+Math.sin(a)*r; if(!walkable(x,z)) continue;
+      let ok=true; for(let k=0;k<8&&ok;k++){ const aa=k/8*Math.PI*2; if(!walkable(x+Math.cos(aa)*2.6,z+Math.sin(aa)*2.6)) ok=false; } if(!ok) continue;
+      if(Math.min(...things.map(([ox,oz,or])=>Math.hypot(x-ox,z-oz)-or))<2.4) continue; mid=[x,z]; break; } if(mid) break; }
+  return mid||[best[0],best[1]];
 }
 /* where the two shelters go: near the edge, as far as possible from everything already on the summit and from each other */
 function ROCKSPOTS(){
