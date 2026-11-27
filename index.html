@@ -161,6 +161,7 @@ body.on-intro #lb{display:none}
 #lb .lb-h{display:flex;align-items:center;justify-content:space-between;width:100%;font-family:var(--serif);font-size:12.5px;letter-spacing:.1em;color:var(--gold);padding:1px 2px 5px}
 #lb{cursor:pointer;width:132px}
 #lb .lb-mine{font-family:var(--serif);font-size:20px;color:var(--gold);font-variant-numeric:tabular-nums;padding:2px 2px 0;letter-spacing:.02em}
+#lb .lb-badge{font-size:17px;margin-left:3px;vertical-align:1px}
 #lb .lb-sub{font-size:9.8px;color:var(--ink-faint);padding:0 2px 1px}
 #lb .lb-h>span{white-space:nowrap;text-align:left}
 #lb .lb-h i{font-style:normal;flex:0 0 auto;font-family:var(--sans,inherit);font-size:10.5px;font-weight:600;letter-spacing:.02em;color:#2a2111;background:var(--gold);border-radius:999px;padding:3px 8px 2px;box-shadow:0 0 0 2px rgba(232,195,122,.25)}
@@ -2154,7 +2155,10 @@ function mountainTotalAll(){
 }
 let worldPeak=0; // the shown world total never steps backwards (the live estimate can run a little ahead of the server between refreshes)
 function worldTotal(){ const v=mountainTotalAll(); if(isFinite(v)) worldPeak=Math.max(worldPeak,v); return worldPeak; }
-function updateTotal(){ $('mtVal').textContent=durU(worldTotal()); }
+function updateTotal(){ $('mtVal').textContent=durU(worldTotal());
+  /* 全球累積上線人數, from the server (supabase/visitors.sql): 310 on 27 Nov 2026, +1 for each new person who goes up; refreshed every 30 s */
+  const v=srv.board?.visitors;
+  if(Number.isFinite(v)&&v>0){ $('mpVal').textContent=LANG==='zh'?`${v.toLocaleString('zh-TW')} 人`:v.toLocaleString(LOC[LANG]||'en-US'); document.body.classList.add('has-people'); } }
 setInterval(updateTotal,1000);
 
 /* 全球靜默時刻: every time the whole mountain passes another full hour — a quiet 10-second countdown, then silent fireworks.
@@ -2237,9 +2241,8 @@ function myTotal(){
   return (ledger[UID]?.t||0)+live; }
 function renderLB(){
   if(me.phase==='intro') return;
-  $('lbMine').textContent=durU(myTotal());
-  const v=srv.board?.visitors; // 全球累積人數, from the server (supabase/visitors.sql): 310 on 27 Nov 2026, +1 for each new person who goes up
-  if(Number.isFinite(v)&&v>0){ $('mpVal').textContent=LANG==='zh'?`${v.toLocaleString('zh-TW')} 人`:v.toLocaleString(LOC[LANG]||'en-US'); document.body.classList.add('has-people'); }
+  const mt=myTotal(), bk=badgeIdx(mt); // my hours, then the badge they have earned
+  $('lbMine').innerHTML=durU(mt)+(bk>=0?` <span class="lb-badge" title="${escT(EN(BADGES[bk].t,BADGES[bk].te))}">${BADGES[bk].i}</span>`:'');
 }
 setInterval(renderLB,2000);
 $('lb').onclick=()=>openBadges();
