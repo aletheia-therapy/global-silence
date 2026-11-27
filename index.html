@@ -3332,7 +3332,7 @@ function salaPavilion(x,z){
   const cush=add(new THREE.CylinderGeometry(.28,.31,.12,24),new THREE.MeshStandardMaterial({color:'#a3622f',roughness:.95}),0,H+.06,.1);
   g.scale.setScalar(1.12);
   Object.assign(SALA,{on:true,x,z,rot,c:Math.cos(rot),s:Math.sin(rot),half:HALF*1.12,run:RUN*1.12,y:gy+H*1.12+.001});
-  const t={x,z,rot,g,door:new THREE.Group(),kind:'sala',seat:-.1,exd:-(HALF+RUN+.55)*1.12,lift:gy-hAt(x,z)+.02}; // the base sits on the highest corner
+  const t={x,z,rot,g,door:new THREE.Group(),kind:'sala',face:rot+Math.PI,seat:-.1,exd:-(HALF+RUN+.55)*1.12,lift:gy-hAt(x,z)+.02}; // the base sits on the highest corner
   return t;
 }
 /* the pavilion goes on open ground between the old man by the fire, the pond and the rock shelters */
@@ -3434,17 +3434,17 @@ function stepTentAnim(){
   if(!tentAnim) return; const {t,t0,sx,sz}=tentAnim, e=(performance.now()-t0)/1000, inward=t.rot+Math.PI;
   if(e<1.1){ const k=ease(e/1.1); self.x=sx+(t.ex-sx)*k; self.z=sz+(t.ez-sz)*k; self.r=lerpAngle(self.r,Math.atan2(t.x-self.x,t.z-self.z)||inward,.25); }
   else if(e<2.3){ const k=ease((e-1.1)/1.2); self.x=t.ex+(t.sx-t.ex)*k; self.z=t.ez+(t.sz-t.ez)*k; self.r=t.kind==='sala'?t.rot:inward+Math.sin(k*Math.PI)*1.25; } // sideways through the door (up the steps on the pavilion)
-  else if(e<3.1){ self.x=t.sx; self.z=t.sz; self.r=lerpAngle(self.r,t.rot,.12); }
-  else { self.x=t.sx??t.x; self.z=t.sz??t.z; self.r=t.rot; tentAnim=null; t.openT=0; sendPosNow(); sitCinematic(); return; } // land on the seat even if frames were skipped
+  else if(e<3.1){ self.x=t.sx; self.z=t.sz; self.r=lerpAngle(self.r,t.face??t.rot,.12); }
+  else { self.x=t.sx??t.x; self.z=t.sz??t.z; self.r=t.face??t.rot; tentAnim=null; t.openT=0; sendPosNow(); sitCinematic(); return; } // land on the seat even if frames were skipped
   sendPosNow();
 }
 function leaveTent(){ const t=inTent; if(!t) return; inTent=null; t.open=1; t.openT=1; setTimeout(()=>{ if(inTent!==t) t.openT=0; },1400);
-  self.x=t.sx; self.z=t.sz; self.r=t.rot; exitAnim={t,t0:performance.now()}; } // stand up on the seat, then walk out of the door
+  self.x=t.sx; self.z=t.sz; self.r=t.face??t.rot; exitAnim={t,t0:performance.now()}; } // stand up on the seat, then walk out of the door
 let exitAnim=null;
 /* under a rock shelter the camera stays out in front, in the rain, looking in at the sitter (the rock would hide them from behind) */
 const inRock=()=>inTent?.kind==='rock', inSala=()=>inTent?.kind==='sala';
 function rockCam(){ cam.rate=.8; cam.yawTarget=inTent.rot+.55; cam.distTarget=5.2; cam.pitchTarget=.26; }
-function salaCam(){ cam.rate=.6; cam.yawTarget=inTent.rot+.7; cam.distTarget=6.5; cam.pitchTarget=.2; } // low, so the roof never hides the sitter; it still circles slowly
+function salaCam(){ cam.rate=.6; cam.yawTarget=inTent.face+.7; cam.distTarget=6.5; cam.pitchTarget=.2; } // low, so the roof never hides the sitter; it still circles slowly
 if(QS.get('debug')) window.__comp={ skip:(n)=>self?.comp?.list.forEach(c=>c.age+=n), list:()=>(self?.comp?.list||[]).map(c=>({kind:c.kind,x:+c.g.position.x.toFixed(2),z:+c.g.position.z.toFixed(2),mode:c.st?.mode})) };
 if(QS.get('debug')) window.__gs={look:(y,d,p)=>{ cam.yawTarget=y; cam.distTarget=d; cam.pitchTarget=p; },rocks:()=>TENTS.filter(t=>t.kind==='rock').map(t=>[+t.x.toFixed(1),+t.z.toFixed(1),+t.ex.toFixed(1),+t.ez.toFixed(1)]),enterRock:i=>{ const t=TENTS.filter(t=>t.kind==='rock')[i]; self.x=t.ex; self.z=t.ez; },sala:()=>{ const t=TENTS.find(t=>t.kind==='sala'); return t&&[+t.x.toFixed(1),+t.z.toFixed(1),+t.ex.toFixed(1),+t.ez.toFixed(1)]; },toSala:()=>{ const t=TENTS.find(t=>t.kind==='sala'); self.x=t.ex; self.z=t.ez; },mem:()=>MEM.map(m=>[+m.x.toFixed(1),+m.z.toFixed(1),m.n]),ui:{openAbout,openBadges,toast,shh,renderRank,startFree,rise,card:()=>personCard(self)},polar:(a,f)=>polar(a,f),reach:(m)=>{ srv.minSecs=m*60; srvApply({code:"GS-TEST",seconds:m*60}); },note:(t)=>{ $("sitNote").textContent=t; $("sitNote").classList.remove("hidden"); },cairns:()=>CAIRNS.map(c=>[+c.x.toFixed(1),+c.z.toFixed(1)]),obst:()=>OBST.map(o=>[o.kind,+o.x.toFixed(1),+o.z.toFixed(1)]),tents:()=>TENTS.map(t=>({x:t.x,z:t.z,ex:t.ex,ez:t.ez,kind:t.kind})),tp:(x,z)=>{ self.x=x; self.z=z; },me:()=>({phase:me.phase,x:self.x,z:self.z,r:self.r,sitP:self.sitP,yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist,lot:lotuses.map(l=>[+l.x.toFixed(2),+l.z.toFixed(2),!!l.drift,+(l.open||0).toFixed(2)])})};
 function animateTents(dt){ stepTentAnim();
