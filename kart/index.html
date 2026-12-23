@@ -305,7 +305,8 @@ setInterval(()=>{if(!me||!M)return;
 setInterval(()=>{if(me&&net&&!host&&(!M||M.ph!=='race'||!me.car))send(['j',me.id,me.name])},2000);
 
 /* ========== 畫面 ========== */
-const R=new THREE.WebGLRenderer({canvas:$('gl'),antialias:devicePixelRatio<2,powerPreference:'high-performance'});
+let R;try{R=new THREE.WebGLRenderer({canvas:$('gl'),antialias:devicePixelRatio<2,powerPreference:'high-performance'})}
+catch(e){R={setPixelRatio(){},setSize(){},render(){}};$('joinE').textContent='這台裝置不能顯示 3D 畫面，請換一台或換瀏覽器'}
 let pr=Math.min(devicePixelRatio||1,1.6);R.setPixelRatio(pr);
 const cam=new THREE.PerspectiveCamera(65,1,.5,1400);let scene=new THREE.Scene(),curTr=-1;
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}addEventListener('resize',size);
