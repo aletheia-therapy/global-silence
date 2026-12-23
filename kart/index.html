@@ -85,7 +85,7 @@ h1{margin:0;font-size:clamp(44px,11vw,92px);line-height:1.02;font-weight:900;col
 @media(max-width:720px){#host{grid-template-columns:minmax(0,1fr)}#qr{width:180px}#hcode{font-size:60px}}
 </style>
 <section class="scr" id="hostW" hidden><div id="host">
- <div class="panel" id="join">房號<div id="hcode"></div><div id="qr"></div><p id="url"></p><p id="net" role="status"></p></div>
+ <div class="panel" id="join">房號<div id="hcode"></div><div id="qr"></div><button class="red" id="cpB" style="width:100%;margin-top:14px">複製連結</button><p id="url"></p><p id="net" role="status"></p></div>
  <div class="panel"><strong id="pcount" style="font-size:22px"></strong><div id="plist"></div>
   <div id="lv"></div>
   <div class="opt"><label><input type="checkbox" id="mePlay">我也要下去跑</label><button class="white" id="botB">加 5 台電腦車</button><button class="white" id="botX">清掉電腦車</button><button class="white" id="hostX">關閉房間</button></div>
@@ -491,6 +491,9 @@ function openHost(code){reset();awake();host=makeHost({code});$('hcode').textCon
 $('joinF').onsubmit=e=>{e.preventDefault();if(PREVIEW){$('joinE').textContent='這是試玩版，只能自己練習';return}join()};$('waitX').onclick=()=>leave();$('quitB').onclick=()=>leave();$('hostX').onclick=()=>leave();
 $('hostB').onclick=()=>{if(PREVIEW){$('joinE').textContent='這是試玩版，開房間要用正式網址';return}store.del('kartHost');openHost(String(1000+Math.floor(Math.random()*9000)))};
 $('endB').onclick=()=>host&&host.end();
+$('cpB').onclick=async()=>{const u=location.origin+location.pathname+'#'+host.code,b=$('cpB');let ok=false;try{await navigator.clipboard.writeText(u);ok=true}catch{
+ const t=document.createElement('textarea');t.value=u;t.style.cssText='position:fixed;top:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text';document.body.append(t);t.select();t.setSelectionRange(0,999);try{ok=document.execCommand('copy')}catch{}t.remove()}
+ b.textContent=ok?'已複製，貼到群組吧！':'複製失敗，請掃 QR code';clearTimeout(b.t);b.t=setTimeout(()=>b.textContent='複製連結',2500)};
 $('botB').onclick=()=>{for(let i=0;i<5;i++)host.add('b'+uid(),'電腦'+(host.ps.filter(p=>p.bot).length+1),true)};$('botX').onclick=()=>{host.ps=host.ps.filter(p=>!p.bot);host.meta()};
 $('mePlay').onchange=e=>{if(e.target.checked){me={id:'h'+host.hid,name:$('nick').value.trim()||'老師',i:-1,car:null};host.add(me.id,me.name)}else if(me){const id=me.id;me=null;host.ps=host.ps.filter(p=>p.id!==id);host.meta()}};
 $('soloB').onclick=()=>show('pick');$('pickX').onclick=()=>show('home');
