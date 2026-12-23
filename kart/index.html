@@ -258,7 +258,7 @@ function joinNet(code,onDown){
 let host=null;
 const PTS=[10,8,7,6,5,4,3,2];
 function makeHost({code,solo}){
- const H={code,solo,hid:uid(),ps:[],ph:'lobby',tr:0,rid:0,t0:0,firstFin:0,hits:[],thr:[],seen:new Set(),items:[],ban:new Set(),out:[],net:null,loop:null};
+ const H={code,solo,hid:uid(),ps:[],ph:'lobby',tr:0,rid:0,t0:0,firstFin:0,hits:[],auto:0,ch:0,third:0,thr:[],seen:new Set(),items:[],ban:new Set(),out:[],net:null,loop:null};
  const old=!solo&&JSON.parse(store.get('kartHost')||'null');
  if(old&&old.code===code){Object.assign(H,{hid:old.hid,ps:old.ps,rid:old.rid});H.ps.forEach(p=>{p.last=now();p.car=null;p.e=null;p.fin=0})}
  const save=()=>solo||store.set('kartHost',JSON.stringify({code,hid:H.hid,rid:H.rid,ps:H.ps.map(({i,id,name,bot,sc,k,lane})=>({i,id,name,bot,sc,k,lane}))}));
@@ -279,22 +279,24 @@ function makeHost({code,solo}){
  H.toss=(from,ty,to,id)=>{const k=from+'_'+id,t=H.ps.find(q=>q.i===to);if(H.ph!=='race'||!t||H.seen.has(k)||(ty!==1&&ty!==2))return;H.seen.add(k);H.thr.push([ty,from,to,k,4]);const rr=H.rid;if(t.bot)setTimeout(()=>{if(H.rid===rr&&t.car&&takeItem(t.car,ty)&&(t.hurt=(t.hurt||0)+1)%5===0)t.car.n++},FLY)};
  H.hit=h=>{if(!Array.isArray(h)||h.length!==4||!h.every(Number.isFinite))return;const p=H.ps.find(q=>q.i===h[0]);if(!p)return;h[1]=clamp(h[1],-800,800);h[2]=clamp(h[2],-800,800);if(p.bot){if(p.car)takeHit(p.car,h)}else H.hits.push(h)};
  H.finish=(p,ms)=>{p.fin=Math.round(ms);if(!H.firstFin)H.firstFin=now();H.meta()};
- H.start=tr=>{H.tr=tr;H.rid++;H.ph='race';H.t0=now()+5500;H.firstFin=0;H.hits=[];H.thr=[];H.seen.clear();H.items=makeItems(tr,H.hid+H.rid);
+ H.start=tr=>{H.auto=H.ch=H.third=0;H.tr=tr;H.rid++;H.ph='race';H.t0=now()+5500;H.firstFin=0;H.hits=[];H.thr=[];H.seen.clear();H.items=makeItems(tr,H.hid+H.rid);
   const act=H.ps.filter(live).sort(()=>Math.random()-.5);H.ps.forEach(p=>{p.e=null;p.ts=0;p.fin=0;p.got=0;p.slot=0;p.car=null});act.forEach((p,k)=>{p.slot=k;if(p.bot)p.car=newCar(tr,k)});save();H.meta()};
  const prog=p=>p.car?p.car.s:p.e?p.e[1]/10:-99;
- H.order=()=>H.ps.filter(p=>live(p)||p.fin).sort((a,b)=>a.fin&&b.fin?a.fin-b.fin:a.fin?-1:b.fin?1:prog(b)-prog(a));
- H.end=()=>{if(H.ph!=='race')return;H.ph='result';H.order().forEach((p,k)=>{p.got=p.fin?(PTS[k]||1):0;p.sc+=p.got});save();H.meta()};
- H.lobby=()=>{H.ph='lobby';save();H.meta()};
+ H.order=()=>H.ps.filter(p=>live(p)||p.fin).sort((a,b)=>H.ph==='result'?a.rk-b.rk:a.fin&&b.fin?a.fin-b.fin:a.fin?-1:b.fin?1:prog(b)-prog(a));
+ H.end=()=>{if(H.ph!=='race')return;const o=H.order();H.ph='result';H.ps.forEach(p=>{p.rk=99});o.forEach((p,k)=>{p.rk=k;p.pc=clamp(Math.round(prog(p)/TR[H.tr].L*100),0,99);p.got=PTS[k]||1;p.sc+=p.got});if(!solo)H.auto=now()+9000;save();H.meta()};
+ H.lobby=()=>{H.auto=H.ch=0;H.ph='lobby';save();H.meta()};
  H.meta=()=>{const o={m:1,k:H.out.slice(-9),hid:H.hid,sq:Date.now(),ph:H.ph,tr:H.tr,rid:H.rid,el:Math.round(now()-H.t0),left:H.firstFin?Math.max(0,45-Math.floor((now()-H.firstFin)/1000)):-1,
-   ps:H.order().map(p=>[p.i,p.id,p.name,p.sc,p.fin,p.got||0,p.slot||0])};if(H.net)H.net.down(o,true);onDown(o)};
+   ps:H.order().map(p=>[p.i,p.id,p.name,p.sc,p.fin,p.got||0,p.slot||0,p.pc||0]),nx:H.auto?Math.max(1,Math.ceil((H.auto-now())/1000)):0,ch:H.ch};if(H.net)H.net.down(o,true);onDown(o)};
  let lt=now(),lm=0,ls=0;
  H.loop=setInterval(()=>{const t=now();let dt=Math.min(.5,(t-lt)/1000);lt=t;
   if(H.ph==='race'&&t>H.t0){const bots=H.ps.filter(p=>p.bot&&p.car),lead=Math.max(...H.ps.filter(live).map(prog));
    for(;dt>.001;dt-=.02){const q=Math.min(dt,.02);for(const p of bots){const a=ai(p.car,p);a.k*=catchUp(lead,p.car.s);step(p.car,a,q);pick(p.car,H.items);if(!p.fin&&p.car.s>=TR[H.tr].L){H.finish(p,t-H.t0);p.car.fin=1}}}
    const all=H.ps.filter(live).map(p=>p.car?{i:p.i,s:p.car.s,x:p.car.x,z:p.car.z,h:p.car.h,v:p.car.v,ghost:p.fin}:p.e?guess(H.tr,p.e,Math.min(.6,(t-p.at)/1000)):null).filter(Boolean);
    for(const p of bots){p.car.ev.length=0;const c=p.car;if(c.it){c.w=c.w||t+rnd(4000,1200);if(t>c.w){const g=aim(all,p.i,c.s);if(g){H.toss(p.i,c.it,g.i,uid());c.it=0;c.nx=now()+10000}c.w=0}}for(const o of all)if(o.i!==p.i){const h=bump(p.car,o);if(h)H.hit(h)}}
-   const act=H.ps.filter(live);if(act.length&&act.every(p=>p.fin)&&t-H.firstFin>2500||H.firstFin&&t-H.firstFin>45000)H.end()}
+   const act=H.ps.filter(live),dn=act.filter(p=>p.fin).length;if(!solo&&act.length&&dn>=Math.min(3,act.length)){H.third=H.third||t;if(t-H.third>1600)H.end()}
+   else if(act.length&&act.every(p=>p.fin)&&t-H.firstFin>2500||H.firstFin&&t-H.firstFin>45000)H.end()}
   if(H.ph==='race'&&t-ls>95){ls=t;const o={hid:H.hid,sq:Date.now(),rid:H.rid,c:H.ps.filter(live).map(p=>p.car?[...pack(p.i,p.car),0]:p.e?[...p.e,p.ts||0]:null).filter(Boolean),h:H.hits,t:H.thr.map(q=>q.slice(0,4))};H.hits=[];H.thr=H.thr.filter(q=>--q[4]>0);if(H.net)H.net.down(o);onDown(o)}
+  if(H.ph==='result'&&H.auto&&t>H.auto){if(H.tr<2)H.start(H.tr+1);else{H.auto=0;H.ch=1;H.meta()}}
   if(t-lm>1000){lm=t;H.meta()}},33);
  if(!solo)H.net=hostNet(code,H.up,()=>ui.net());
  H.stop=()=>{clearInterval(H.loop);if(H.net){H.net.down({bye:1,hid:H.hid},true);setTimeout(()=>H.net.end(),300)}store.del('kartHost')};
@@ -456,9 +458,9 @@ function frame(){requestAnimationFrame(frame);const t=now(),dt=Math.min(.1,(t-la
   for(const v of view.values()){if(c&&v.i===me.i)continue;if(t-v.t>4000){view.delete(v.i);const g=tags.get(v.i);if(g)g.sp.visible=false;continue}
    const g=guess(curTr,v.e,Math.min(.75,(host&&!host.net?0:lagMs/1000)+(t-v.t)/1000)),k=v.x===undefined||Math.hypot(g.x-v.x,g.z-v.z)>28?1:1-Math.exp(-9*dt);
    if(k===1)v.h=g.h;v.x=(v.x??g.x)+(g.x-(v.x??g.x))*k;v.z=(v.z??g.z)+(g.z-(v.z??g.z))*k;v.h=wrapA(v.h+wrapA(g.h-v.h)*k);v.v=g.v;v.s=g.s;v.fl=g.fl;v.ghost=g.ghost;list.push(v)}
-  if(c){if(t>=go){let lead=c.s;for(const o of list)if(o.s>lead)lead=o.s;const cu=catchUp(Math.min(lead,TR[curTr].L),c.s);if(!c.fin&&(key.i||touch.i)){key.i=touch.i=0;throwIt(list)}acc=Math.min(.12,acc+dt);while(acc>=1/60){acc-=1/60;const inp=c.fin?ai(c,{i:me.i,lane:me.i%9*2-8,k:.8}):{s:clamp((key.r||0)-(key.l||0)+touch.s,-1,1),d:key.d||touch.d,n:key.n||touch.n,k:cu};
+  if(c){if(t>=go){let lead=c.s;for(const o of list)if(o.s>lead)lead=o.s;const cu=catchUp(Math.min(lead,TR[curTr].L),c.s);if(!c.fin&&(key.i||touch.i)){key.i=touch.i=0;throwIt(list)}acc=Math.min(.12,acc+dt);while(acc>=1/60){acc-=1/60;const inp=c.fin||M.ph!=='race'?ai(c,{i:me.i,lane:me.i%9*2-8,k:.8}):{s:clamp((key.r||0)-(key.l||0)+touch.s,-1,1),d:key.d||touch.d,n:key.n||touch.n,k:cu};
      step(c,inp,1/60);pick(c,items);for(const o of list){const h=bump(c,o);if(h&&outHits.length<4)outHits.push(h)}
-     if(!c.fin&&c.s>=TR[curTr].L){c.fin=1;fini=Math.max(1,Math.round(t-go));beep(523,1046,.5)}}}
+     if(!c.fin&&M.ph==='race'&&c.s>=TR[curTr].L){c.fin=1;fini=Math.max(1,Math.round(t-go));beep(523,1046,.5)}}}
    for(const e of c.ev){SFX[e]&&SFX[e]();}c.ev.length=0;
    list.push({i:me.i,x:c.x,z:c.z,h:c.h,v:c.v,s:c.s,fl:pack(0,c)[5],st:c.st,sa:c.sa,me:1})}}
  drawItems(list,t);
@@ -505,7 +507,7 @@ const ui={
  phase(){if(!M||(!host&&!me))return;const h=!!host;
   $('hud').classList.toggle('spec',!(me&&me.car));$('endB').hidden=!(h&&!host.solo&&M.ph==='race');$('quitB').hidden=!(M.ph!=='lobby'&&(!h||host.solo));
   if(M.ph==='race'){show('hud');resShown=-1;return}
-  if(M.ph==='result'){show('res');if(resShown!==M.rid||h&&!host.solo&&!$('resB').children.length){resShown=M.rid;results()}return}
+  if(M.ph==='result'){show('res');const k=M.rid+'/'+M.ch;if(resShown!==k){resShown=k;M.ch?champ():results()}const n=$('resN');if(n)n.textContent=M.nx?`${M.tr<2?'下一關「'+TR[M.tr+1].name+'」':'總冠軍揭曉'}：${M.nx} 秒後`:h?'':'等老師開始';return}
   resShown=-1;if(h){show('hostW');lobby()}else{show('wait');$('waitT').textContent=me.i>=0?`${me.name}，你在房間裡了！等老師開始`:'正在進入房間…'}},
  };
 let lobKey='';
@@ -513,14 +515,17 @@ function lobby(){ui.net();const ps=[...host.ps].filter(host.live).sort((a,b)=>b.
  $('pcount').textContent=ps.length?`${ps.length} 台車準備好了`:'等同學加入…';
  $('plist').replaceChildren(...ps.map(p=>{const b=document.createElement('button');b.className='chip';b.style.background=hue(p.i);b.textContent=p.name+(p.sc?`　${p.sc} 分`:'');b.title='點一下請他離開';b.onclick=()=>{if(b.dataset.a){host.kick(p.id);return}b.dataset.a=1;b.textContent='再點一次移除';setTimeout(()=>{lobKey='';if(host)lobby()},2200)};return b}))}
 function results(){const ps=[...M.ps];$('resT').textContent=`${TR[M.tr].name} 成績`;const solo=host&&host.solo;
- $('resL').replaceChildren(...ps.map((p,k)=>{const l=document.createElement('li');if(me&&p[0]===me.i)l.className='me';for(const s of[k+1,p[2],p[4]?fmt(p[4]):'未完成',solo?'':`${p[3]} 分`]){const e=document.createElement('span');e.textContent=s;l.append(e)}return l}));
+ $('resL').replaceChildren(...ps.map((p,k)=>{const l=document.createElement('li');if(me&&p[0]===me.i)l.className='me';for(const s of[k+1,p[2],p[4]?fmt(p[4]):`跑了 ${p[7]||0}%`,solo?'':`${p[3]} 分`]){const e=document.createElement('span');e.textContent=s;l.append(e)}return l}));
  const mine=$('resL').querySelector('.me');if(mine)mine.scrollIntoView({block:'nearest'});
  const b=(t,c,f)=>{const e=document.createElement('button');e.textContent=t;e.className=c;e.onclick=f;return e};$('resB').replaceChildren();
- if(host){const nx=(M.tr+1)%3;$('resB').append(b(`${M.tr<2?'下一關':'再來'}：${TR[nx].name}`,'red',()=>host.start(nx)),b('再跑一次','',()=>host.start(M.tr)),solo?b('回首頁','white',()=>leave()):b(M.tr===2?'看總冠軍':'回房間','white',()=>M.tr===2?champ():host.lobby()))}
- else{const w=document.createElement('span');w.textContent='等老師開下一關';$('resB').append(w)}
+ const w=document.createElement('strong');w.id='resN';w.style.cssText='width:100%;text-align:center;font-size:20px';$('resB').append(w);
+ if(host){const nx=(M.tr+1)%3;if(solo)$('resB').append(b(`下一關：${TR[nx].name}`,'red',()=>host.start(nx)),b('再跑一次','',()=>host.start(M.tr)),b('回首頁','white',()=>leave()));
+  else $('resB').append(b(M.tr<2?'馬上開始下一關':'馬上看總冠軍','red',()=>{host.auto=1}),b('先暫停','white',e=>{host.auto=0;e.target.remove();host.meta()}),b('回房間','white',()=>host.lobby()))}
  if(me&&ps[0]&&ps[0][0]===me.i)[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,f,.2),i*130))}
-function champ(){const ps=[...M.ps].sort((a,b)=>b[3]-a[3]);$('resT').textContent=ps[0]?`總冠軍：${ps[0][2]}`:'總成績';$('resL').replaceChildren(...ps.map((p,k)=>{const l=document.createElement('li');for(const s of[k+1,p[2],'',`${p[3]} 分`]){const e=document.createElement('span');e.textContent=s;l.append(e)}return l}));
- const a=document.createElement('button');a.className='red';a.textContent='分數歸零，重新開始';a.onclick=()=>{host.ps.forEach(p=>p.sc=0);host.lobby()};const c=document.createElement('button');c.className='white';c.textContent='回房間';c.onclick=()=>host.lobby();$('resB').replaceChildren(a,c)}
+function champ(){const ps=[...M.ps].sort((a,b)=>b[3]-a[3]);$('resT').textContent=ps[0]?`總冠軍：${ps[0][2]}`:'總成績';$('resL').replaceChildren(...ps.map((p,k)=>{const l=document.createElement('li');if(me&&p[0]===me.i)l.className='me';for(const s of[k+1,p[2],'',`${p[3]} 分`]){const e=document.createElement('span');e.textContent=s;l.append(e)}return l}));$('resB').replaceChildren();
+ const mine=$('resL').querySelector('.me');if(mine)mine.scrollIntoView({block:'nearest'});[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,f,.2),i*130));
+ if(host){const a=document.createElement('button');a.className='red';a.textContent='分數歸零，再來一輪';a.onclick=()=>{host.ps.forEach(p=>p.sc=0);host.start(0)};const c=document.createElement('button');c.className='white';c.textContent='回房間';c.onclick=()=>host.lobby();$('resB').append(a,c)}
+ else{const w=document.createElement('strong');w.id='resN';$('resB').append(w)}}
 function reset(){hurt=0;hid=null;snapSq=metaSq=0;rid=-1;M=null;view.clear();me=null;hadMe=false;lagMs=0;lobKey='';fini=0;resShown=-1;tags.forEach(t=>t.sp.visible=false)}
 function leave(why){if(host){host.stop();host=null}if(net){const n=net;n.up(['l',me&&me.id]);setTimeout(()=>n.end(),250);net=null}reset();show('home');$('endB').hidden=$('quitB').hidden=true;$('joinE').textContent=why||'';$('joinB').disabled=false}
 let wl=null;const awake=async()=>{try{wl=await navigator.wakeLock.request('screen')}catch{}};document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(host||net))awake()});
