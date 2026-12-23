@@ -54,6 +54,7 @@ h1{margin:0;font-size:clamp(44px,11vw,92px);line-height:1.02;font-weight:900;col
    <p class="err" id="joinE" role="status"></p>
   </form>
   <div class="row alt"><button class="white" id="soloB">自己練習</button><button id="hostB">老師開房間</button></div>
+  <p id="ver" style="margin:12px 0 0;font-size:14px;color:#5a6785"></p>
  </div>
 </section>
 
@@ -634,6 +635,10 @@ TR.forEach((T,i)=>{for(const[box,f]of[['lv',()=>{if(host.ps.some(host.live))host
 $('nick').value=store.get('kartName')||'';const hc=location.hash.slice(1);if(/^\d{4}$/.test(hc))$('code').value=hc;
 size();show('home');requestAnimationFrame(frame);
 {const o=JSON.parse(store.get('kartHost')||'null');if(o&&o.code)openHost(o.code)}
+/* 版本：停在首頁時若網站有新版，自動換成新版 */
+const VER='13';$('ver').textContent=`第 ${VER} 版・共 ${TR.length} 關`;
+const fresh=async()=>{if(PREVIEW||host||net||$('home').hidden)return;try{const h=await(await fetch(location.pathname,{cache:'no-store'})).text(),v=(h.match(/const VER='(\d+)'/)||[])[1];if(+v>+VER&&!host&&!net&&!$('home').hidden&&!$('nick').matches(':focus'))location.replace(location.pathname+'?v='+v+location.hash)}catch{}};
+fresh();document.addEventListener('visibilitychange',()=>document.hidden||fresh());setInterval(fresh,60000);
 window.kartDebug={R,get me(){return me},get host(){return host},get M(){return M},get lag(){return lagMs},view,TR};
 }
 </script>
