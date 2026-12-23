@@ -179,7 +179,7 @@ const TR=DEF.map(d=>{
    return{s:s+ds,d:-dx*Math.cos(H)+dz*Math.sin(H),h:H}}}});
 
 /* ========== 車子物理（玩家與電腦車共用） ========== */
-const TOP=40,BOOST=59,NMAX=3;
+const TOP=40,BOOST=59,NMAX=5;
 function newCar(tr,slot){/* safe：起跑後的保護時間 */const T=TR[tr],row=Math.floor(slot/4),s=-8-row*8-(slot%2)*3.5,d=(slot%4-1.5)*5.6+(row%2?1.4:-1.4),p=T.at(s,d);
  return{tr,s,d,x:p.x,z:p.z,h:p.h,th:p.h,vx:0,vz:0,st:0,v:0,drift:0,g:0,n:NMAX,boost:0,spin:0,safe:4,kd:1,sl:0,up:0,it:0,got:{},fin:0,stuck:0,cd:{},ev:[]}}
 function step(c,inp,dt){
@@ -276,7 +276,7 @@ function makeHost({code,solo}){
   if(m[0]==='s'){const p=H.ps.find(q=>q.id===m[1]);if(!p)return;p.last=now();if(m[2]!==H.rid||H.ph==='lobby')return;const e=m[3];
    if(!Array.isArray(e)||e.length!==6||!e.every(Number.isFinite)||(p.e&&p.ts-m[4]>0&&p.ts-m[4]<5000))return;e[0]=p.i;p.e=e;p.ts=m[4];p.at=now();
    if(m[5]>0&&!p.fin&&H.ph==='race')H.finish(p,m[5]);if(Array.isArray(m[6]))m[6].slice(0,4).forEach(H.hit);if(Array.isArray(m[7]))m[7].slice(0,3).forEach(q=>Array.isArray(q)&&H.toss(p.i,q[0],q[1],String(q[2]).slice(0,8)))}};
- H.toss=(from,ty,to,id)=>{const k=from+'_'+id,t=H.ps.find(q=>q.i===to);if(H.ph!=='race'||!t||H.seen.has(k)||(ty!==1&&ty!==2))return;H.seen.add(k);H.thr.push([ty,from,to,k,4]);const rr=H.rid;if(t.bot)setTimeout(()=>{if(H.rid===rr&&t.car)takeItem(t.car,ty)},FLY)};
+ H.toss=(from,ty,to,id)=>{const k=from+'_'+id,t=H.ps.find(q=>q.i===to);if(H.ph!=='race'||!t||H.seen.has(k)||(ty!==1&&ty!==2))return;H.seen.add(k);H.thr.push([ty,from,to,k,4]);const rr=H.rid;if(t.bot)setTimeout(()=>{if(H.rid===rr&&t.car&&takeItem(t.car,ty)&&(t.hurt=(t.hurt||0)+1)%5===0)t.car.n++},FLY)};
  H.hit=h=>{if(!Array.isArray(h)||h.length!==4||!h.every(Number.isFinite))return;const p=H.ps.find(q=>q.i===h[0]);if(!p)return;h[1]=clamp(h[1],-800,800);h[2]=clamp(h[2],-800,800);if(p.bot){if(p.car)takeHit(p.car,h)}else H.hits.push(h)};
  H.finish=(p,ms)=>{p.fin=Math.round(ms);if(!H.firstFin)H.firstFin=now();H.meta()};
  H.start=tr=>{H.tr=tr;H.rid++;H.ph='race';H.t0=now()+5500;H.firstFin=0;H.hits=[];H.thr=[];H.seen.clear();H.items=makeItems(tr,H.hid+H.rid);
@@ -301,7 +301,7 @@ function makeHost({code,solo}){
  return H}
 
 /* ========== 玩家端狀態 ========== */
-let items=[],outThr=[],seenT=new Set(),shots=[];
+let hurt=0,items=[],outThr=[],seenT=new Set(),shots=[];
 let me=null;      // {id,name,i,car}
 let net=null;     // 學生的連線
 let M=null;       // 最近一次房間資訊
@@ -368,7 +368,7 @@ function drawItems(list,t){let a=0,b=0,u=0;const c=me&&me.car;
  shots=shots.filter(q=>{const A=list.find(o=>o.i===q.from),B=list.find(o=>o.i===q.to),p=(t-q.t)/FLY;if(A)q.a=[A.x,A.z];if(B)q.b=[B.x,B.z];
   const mine=!c||q.to===me.i||q.from===me.i;if(p<1&&q.a&&q.b){q.m.visible=mine;q.m.position.set(q.a[0]+(q.b[0]-q.a[0])*p,2+Math.sin(p*Math.PI)*9,q.a[1]+(q.b[1]-q.a[1])*p);q.m.rotation.set(t/90,t/120,0);return true}
   if(p<1)return true;scene.remove(q.m);if(q.b&&mine)for(let k=0;k<(q.ty===2?7:3);k++)smoke(q.b[0],1.2,q.b[1],q.ty===2?['#ff7a1a','#ffe14a','#555b6e'][k%3]:'#ffe14a',q.ty===2?.3:.16,rnd(11,-11),rnd(11,-11),rnd(9,3));
-  if(c&&q.to===me.i&&!takeItem(c,q.ty)&&!c.fin)toast('擋掉了！');return false})}
+  if(c&&q.to===me.i&&!c.fin){if(!takeItem(c,q.ty))toast('擋掉了！');else if(++hurt%5===0){c.n++;c.ev.push('nitro');toast('中招五次，送你一個氮氣！')}else toast(`中招 ${hurt%5}／5，集滿送氮氣`)}return false})}
 const throwIt=list=>{const c=me&&me.car;if(!c||!c.it||c.fin||now()<go)return;const g=aim(list,me.i,c.s);if(!g){toast('前面沒有人，先留著');return}outThr.push([c.it,g.i,uid(),3]);toast(`丟向 ${nameOf(g.i)}！`);c.it=0;c.nx=now()+10000;beep(300,900,.2,'triangle',.12)};
 const tags=new Map();
 function tag(i,name){let t=tags.get(i);if(t&&t.name===name)return t.sp;if(t){scene.remove(t.sp);t.sp.material.map.dispose();t.sp.material.dispose()}
@@ -521,7 +521,7 @@ function results(){const ps=[...M.ps];$('resT').textContent=`${TR[M.tr].name} �
  if(me&&ps[0]&&ps[0][0]===me.i)[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,f,.2),i*130))}
 function champ(){const ps=[...M.ps].sort((a,b)=>b[3]-a[3]);$('resT').textContent=ps[0]?`總冠軍：${ps[0][2]}`:'總成績';$('resL').replaceChildren(...ps.map((p,k)=>{const l=document.createElement('li');for(const s of[k+1,p[2],'',`${p[3]} 分`]){const e=document.createElement('span');e.textContent=s;l.append(e)}return l}));
  const a=document.createElement('button');a.className='red';a.textContent='分數歸零，重新開始';a.onclick=()=>{host.ps.forEach(p=>p.sc=0);host.lobby()};const c=document.createElement('button');c.className='white';c.textContent='回房間';c.onclick=()=>host.lobby();$('resB').replaceChildren(a,c)}
-function reset(){hid=null;snapSq=metaSq=0;rid=-1;M=null;view.clear();me=null;hadMe=false;lagMs=0;lobKey='';fini=0;resShown=-1;tags.forEach(t=>t.sp.visible=false)}
+function reset(){hurt=0;hid=null;snapSq=metaSq=0;rid=-1;M=null;view.clear();me=null;hadMe=false;lagMs=0;lobKey='';fini=0;resShown=-1;tags.forEach(t=>t.sp.visible=false)}
 function leave(why){if(host){host.stop();host=null}if(net){const n=net;n.up(['l',me&&me.id]);setTimeout(()=>n.end(),250);net=null}reset();show('home');$('endB').hidden=$('quitB').hidden=true;$('joinE').textContent=why||'';$('joinB').disabled=false}
 let wl=null;const awake=async()=>{try{wl=await navigator.wakeLock.request('screen')}catch{}};document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(host||net))awake()});
 function join(){const name=$('nick').value.replace(/\s+/g,' ').trim(),code=$('code').value.trim();if(!name){$('joinE').textContent='先取一個暱稱';$('nick').focus();return}if(!/^\d{4}$/.test(code)){$('joinE').textContent='房號是四個數字';$('code').focus();return}
