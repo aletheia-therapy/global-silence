@@ -48,7 +48,7 @@ h1 b{color:var(--sun)}
    <p class="err" id="joinE" role="status"></p>
   </form>
   <div class="row"><button class="white" id="soloB">自己練習</button><button id="hostB">我要開房間</button></div>
-  <p style="margin:12px 0 0;font-size:14px;color:#5b4a70">位子不夠！搶位子、守位子（第 4 版）</p>
+  <p style="margin:12px 0 0;font-size:14px;color:#5b4a70">位子不夠！搶位子、守位子（第 5 版）</p>
  </div>
 </section>
 <style>
@@ -125,12 +125,17 @@ h1 b{color:var(--sun)}
 #top button{min-height:44px;padding:2px 12px;font-size:15px;box-shadow:0 3px 0 var(--ink)}
 @media(orientation:portrait){#ctl{--j:min(27vw,124px);--p:min(22vw,100px);position:absolute;left:0;right:0;bottom:0;height:calc(34px + var(--j) + var(--p) + var(--sb));background:#2a1a3a;border-top:5px solid #fff}#pad{width:42vw;height:104px;bottom:calc(46px + var(--sb));background:#ffffff26}#top{top:calc(8px + var(--st))}#time{top:calc(8px + var(--st));left:46%;min-width:96px;padding:0 10px 6px}#timeT{font-size:27px}#top #sndB{display:none}#feed{top:calc(88px + var(--st))}#toast{top:calc(130px + var(--st))}#msg{top:22%}}
 @media(orientation:landscape) and (max-height:480px){#ctl{--j:92px;--p:78px}#pad{width:170px;height:96px}#timeT{font-size:26px}#feed{top:78px;max-width:38vw}#feed li{font-size:13px}#toast{top:64px;left:20%;right:20%}#top #sndB{display:none}}
-#board{display:none}.spec #board{display:block}#board li{grid-template-columns:20px minmax(0,1fr) auto}
+#board,#mine{display:none}
+#rank{position:absolute;left:calc(4px + var(--sl));top:calc(6px + var(--st));margin:0;padding:0;list-style:none;display:grid;grid-auto-flow:column;gap:0 4px;color:#fff;line-height:1}
+#rank li{display:grid;grid-template-columns:1.35em minmax(0,1fr) auto;column-gap:2px;align-items:center;padding:0 4px 0 3px;border-radius:5px;background:#2a1a3ac8;border-bottom:1px solid #ffffff30;font-weight:800}
+#rank li span{white-space:nowrap;overflow:hidden;text-overflow:clip}#rank li b:last-child{color:var(--sun)}
+#rank .p1{background:#ffd21f;color:var(--ink)}#rank .p2{background:#d5dfeb;color:var(--ink)}#rank .p3{background:#f3b57c;color:var(--ink)}#rank li[class^=p] b:last-child{color:inherit}
+#rank .me{outline:2.5px solid var(--red);outline-offset:-2px}#board li{grid-template-columns:20px minmax(0,1fr) auto}
 .spec #board{width:clamp(120px,15.5vw,300px);font-size:clamp(13px,1.35vw,24px);right:8px}.spec #feed{max-width:30vw;left:8px}.spec #time{top:4px}
 </style>
 <div id="hud" hidden>
  <div id="danger" hidden></div><ul id="feed" aria-label="戰報"></ul>
- <div id="mine" class="big"></div>
+ <div id="mine" class="big"></div><ol id="rank" aria-label="總分排名"></ol>
  <div id="time"><div id="timeT"></div><div id="timeB"><i></i></div></div><div id="board"><h3>總分排名</h3><ol id="boardL"></ol></div>
  <div id="toast" class="big" role="status"></div><div id="msg" class="big" role="status"></div>
  <div id="ctl"><div id="pad" aria-label="左右移動"><i></i><i></i></div><button id="bG">蹲</button><button id="bP">擠</button><button id="bJ">跳</button></div>
@@ -410,6 +415,7 @@ function kid(v,t){const g=G,i=v.i,age=(t-v.at)/1000,ph=v.ph||0,sk=SKIN[i%3],sh=h
  let b1=[-14,-38],b2=[22,-42];if(v.mv&&!air){b1=[-6-w*15,-42];b2=[18+w*15,-46]}if(air){b1=[-28,-84];b2=[32,-80]}if(fl){b1=[-26,-88];b2=[34,-86]}if(ch){b1=[-32,-52];b2=[-20,-44]}if(gd){b1=[24,-66];b2=[27,-50]}if(v.cheer){b1=[-26,-108];b2=[30,-108]}if(pu){b1=[26+22*pu,-66];b2=[30+24*pu,-50]}
  arm(...b1,-5);rr(g,-19,-65,38,37,12,sh);g.fillStyle='#ffffff55';g.fillRect(-17,-50,34,7);
  put(headSpr(i,fl?2:pu||v.bub||v.cheer?1:0,0),3,-90);arm(...b2,4);
+ if(race&&v.pts>0){const q=order.indexOf(v.i);if(q>=0&&q<3){g.save();g.translate(2,-120);g.rotate(-.08);if(!q)g.scale(1.2,1.2);poly(g,[[-22,6],[-26,-18],[-12,-7],[0,-24],[12,-7],[26,-18],[22,6]],['#ffd21f','#d5dfeb','#f0a05a'][q],4);g.restore()}}
  g.restore();
  if(gd){g.strokeStyle='#cdb4ff';g.lineWidth=7;g.beginPath();g.arc(v.x,-v.y-38,54,-2.9,-.24);g.stroke()}
  if(ch){const c=clamp((t-(v.chT||t))/1000/RULE.charge,0,1),x=v.x+v.dir*34,y=-v.y-46;g.fillStyle=c>=1&&t%160<80?'#fff':c>=1?'#f0392b':'#ffd21f';poly(g,[[x,y-13],[x+v.dir*(14+c*34),y-13],[x+v.dir*(14+c*34),y-25],[x+v.dir*(36+c*44),y],[x+v.dir*(14+c*34),y+25],[x+v.dir*(14+c*34),y+13],[x,y+13]],g.fillStyle,4)}
@@ -419,7 +425,7 @@ let hA=null,hB=null;function hero(v,t){const q=S*PR,big=(v.gs||1)>1.05,WW=big?42
  const a=hA.getContext('2d'),b=hB.getContext('2d'),X=v.x-WW/2,Y=-v.y-HH+70,main=G;a.setTransform(1,0,0,1,0,0);a.clearRect(0,0,w,h);a.setTransform(q,0,0,q,-X*q,-Y*q);G=a;try{kid(v,t)}finally{G=main}
  b.globalCompositeOperation='source-over';b.clearRect(0,0,w,h);b.drawImage(hA,0,0);b.globalCompositeOperation='source-in';b.fillStyle='#ffe100';b.fillRect(0,0,w,h);
  const o=Math.max(4,3/S);if(!v.bub)for(let i=0;i<10;i++){const r=i*Math.PI/5;G.drawImage(hB,X+Math.cos(r)*o,Y+Math.sin(r)*o,w/q,h/q)}G.drawImage(hA,X,Y,w/q,h/q)}
-function over(v,t,mine,busy){const n=nameOf(v.i);if(!n)return;const y=-v.y-KH*1.1-14/S;if(!busy||mine)put(tag(n,mine?'#ffe14d':'#ffffff'),v.x,y);
+function over(v,t,mine,busy){const n=nameOf(v.i);if(!n)return;const y=-v.y-KH*1.1-14/S-(v.pts>0&&order.indexOf(v.i)<3?20:0);if(!busy||mine)put(tag(n,mine?'#ffe14d':'#ffffff'),v.x,y);
  const k=1/S;if(!mine){if(v.s&&!v.bub){const X=v.x,Y=-v.y+5;el(G,X,Y,24,8,null,0);G.lineWidth=5;G.strokeStyle=v.s===1?'#37e05a':'#ff4a3a';G.beginPath();G.ellipse(X,Y,25,8,0,0,7);G.stroke()}return}
  const st=tOf(t-go)<RULE.play&&t>go?v.s===1?['有位子','#2fa84a']:v.s===2?['沒位子！','#f0392b']:null:null;let u=y-15*k-Math.abs(Math.sin(t/190))*6*k;
  if(st){const w=st[1]==='#2fa84a'?66:80;rr(G,v.x-w/2*k,u-22*k,w*k,26*k,9*k,st[1],3*k);tx(G,st[0],v.x,u-8.5*k,16*k,'#fff')}else poly(G,[[v.x-12*k,u-13*k],[v.x+12*k,u-13*k],[v.x,u+3*k]],'#ffe100',3*k);
@@ -430,7 +436,7 @@ let curL=0,race=false;const TH=1000;
 const cloud=(g,x,y,s,c='#fff')=>{g.fillStyle=c;g.beginPath();for(const[a,b,r]of[[0,0,26],[28,-12,32],[60,-2,27],[30,8,28]]){g.moveTo(x+(a+r)*s,y+b*s);g.arc(x+a*s,y+b*s,r*s,0,7)}g.fill()};
 const SCENE=[
  (g,a,b)=>{const C1=['#8d5a50','#6c6a86','#76805a','#94703f','#6d5a80','#8a6048'];for(let y=0;y<TH;y+=250){let k=y/10;for(let x=a-20;x<b;k++){const w=20+R(5,k)*26,h=130+R(6,k)*76,s=R(8,k)<.12;if(s){x+=40;continue}g.fillStyle=C1[Math.floor(R(7,k)*6)];g.fillRect(x,y+226-h,w-3,h);g.fillStyle='#ffffff26';g.fillRect(x,y+226-h+18,w-3,6);g.fillRect(x,y+226-24,w-3,4);x+=w}g.fillStyle='#a07048';g.fillRect(a-20,y+226,b-a+40,24);g.fillStyle='#5a3c2e';g.fillRect(a-20,y+246,b-a+40,8)}}];
-function backdrop(L){const m=Math.max(0,(vw/S-WD)/2)+40,k=[L,S,PR,vw,vh,WD].join('|');if(k===bgK)return;bgK=k;const q=S*PR;bgC=mk((WD+m*2)*q,TH*q);bgC.m=m;const g=bgC.getContext('2d',{alpha:false});g.scale(q,q);g.translate(m,0);g.fillStyle=LV[L].bg;g.fillRect(-m,0,WD+m*2,TH+2);SCENE[L](g,-m,WD+m);if(L<2){for(const[x,d]of[[-m-1,m-11],[WD+12,m]]){g.fillStyle='#1a102860';g.fillRect(x,0,d,TH+2)}}}
+function backdrop(L){const m=Math.max(0,(vw/S-WD)/2)+40+LW/S,k=[LW,L,S,PR,vw,vh,WD].join('|');if(k===bgK)return;bgK=k;const q=S*PR;bgC=mk((WD+m*2)*q,TH*q);bgC.m=m;const g=bgC.getContext('2d',{alpha:false});g.scale(q,q);g.translate(m,0);g.fillStyle=LV[L].bg;g.fillRect(-m,0,WD+m*2,TH+2);SCENE[L](g,-m,WD+m);if(L<2){for(const[x,d]of[[-m-1,m-11],[WD+12,m]]){g.fillStyle='#1a102860';g.fillRect(x,0,d,TH+2)}}}
 /* 地板 */
 function shelf(p){const y=-p.y,x=p.x-p.w/2,k=p.r/RH;rr(G,x,y,p.w,44,4,'#d9985a',5);rr(G,x+3,y+3,p.w-6,7,2,'#ffffff50',0);tx(G,`第 ${k+1} 回合　${LAY[k].name}`,WD/2,y+26,23,INK)}
 /* 位子：顏色看分數，下面的圓點是位子，綠色有人、白色空著；有人在等就變紅框 */
@@ -450,7 +456,7 @@ function goo(f,t,x0,x1,bot){const L=LV[0],g=G,path=(d,p)=>{g.beginPath();g.moveT
 /* ========== 每一格畫面 ========== */
 function size(){PR=Math.min(devicePixelRatio||1,innerWidth>1100?1.25:1.7);vw=innerWidth;vh=innerHeight;cv.width=Math.round(vw*PR);cv.height=Math.round(vh*PR);bank.clear();bgK='';fit()}
 /* 鏡頭跟著自己；直拿時按鈕在下面獨立一塊，不會蓋到畫面 */
-let ctl=0,foll=false;const port=()=>vh>vw,HH=8.7*GAP;function fit(){ctl=race&&!spec&&port()?34+Math.min(vw*.27,124)+Math.min(vw*.22,100):0;const hud=race&&!spec?port()?78:20:race?10:0;let s=!race?Math.max(vh/1000,vw/1300):Math.min(vw/(WD+(spec?340:44)),(vh-ctl-hud)/(HH+70));foll=race&&!spec&&s<.45&&!port();if(foll)s=Math.min(.56,vw/(WD+60));if(Math.abs(s-S)>1e-4){S=s;bank.clear();bgK=''}}
+let ctl=0,foll=false,LW=0;const port=()=>vh>vw,HH=8.7*GAP;function fit(){ctl=race&&!spec&&port()?34+Math.min(vw*.27,124)+Math.min(vw*.22,100):0;LW=race&&!spec&&port()?Math.round(clamp(vw*.21,76,130)):0;const hud=race&&!spec?port()?46:20:race?10:0;let s=!race?Math.max(vh/1000,vw/1300):Math.min((vw-LW)/(WD+(spec?340:LW?28:44)),(vh-ctl-hud)/(HH+70));foll=race&&!spec&&s<.45&&!port();if(foll)s=Math.min(.56,vw/(WD+60));if(Math.abs(s-S)>1e-4){S=s;bank.clear();bgK=''}}
 addEventListener('resize',size);
 const demo=[[0,120,0,1,0],[0,540,0,-1,0],[2,173,-40,1,1],[2,173,26,-1,5],[2,547,0,-1,0],[3,360,-36,1,0],[3,360,36,-1,1],[4,158,0,1,0],[4,562,30,-1,0],[4,562,-30,1,5],[6,360,0,1,0]].map(([r,x,d,dir,n],i)=>({i,ph:i,act:0,at:0,mv:false,x:x+d,y:r*GAP,dir,n}));
 let lastT=now(),uiT=0;
@@ -462,7 +468,7 @@ function draw(t){const dt=clamp((t-lastT)/1000,0,.05);lastT=t;
  /* 鏡頭固定看整個場地；換回合時往上捲 */
  const k=race?kOf(el0):0,tk=race?tOf(el0):0,pan=k<NR-1?clamp((tk-(RULE.round-1000))/1000,0,1):0,B=baseY(k)+(pan*pan*(3-2*pan))*RH*GAP;
  let top=B-70+ph;if(!race)top=ph-70;else if(foll&&a){const w=clamp(a.y-baseY(k)-ph*.35,-60,Math.max(-60,HH-ph+90));camY+=(w-camY)*(1-Math.exp(-7*dt));top=B+camY+ph}
- let cx=WD/2;if(a&&vis<WD+40)cx=clamp(a.x,vis/2-20,WD+20-vis/2);camX=cx;
+ let cx=WD/2;if(a&&vis<WD+40)cx=clamp(a.x,vis/2-20,WD+20-vis/2);cx-=LW/2/S;camX=cx;
  const x0=camX-vis/2,q=S*PR;G.setTransform(1,0,0,1,0,0);
  {const o=((top*.4)%TH+TH)%TH;for(let y=o-TH;y<hh;y+=TH)G.drawImage(bgC,Math.round((-bgC.m-x0)*q),Math.round(y*q),bgC.width,Math.ceil(TH*q)+1)}
  G.setTransform(q,0,0,q,-x0*q,top*q);
@@ -498,8 +504,13 @@ function hud(t,el){const a=me&&me.a,k=kOf(el),tk=tOf(el),L=LAY[k],left=Math.max(
  msg(!live?'':n>3?`${LV[0].name}\n${LV[0].hi}`:el<0?String(n):tk<1100?`第 ${k+1} 回合`:tk>RULE.play&&tk<RULE.play+3300?(got===null?'時間到！':got?`+${got} 分！`:'沒搶到…'):'');
  if(t-uiT<120&&t>=uiT)return;uiT=t;$('timeT').innerHTML=`<small>${k+1}/${NR}</small>${left}`;$('timeB').firstChild.style.width=clamp(100-Math.max(0,tk)/RULE.play*100,0,100)+'%';$('time').className=left<=5?'hot':'';
  if(live&&el>0&&left!==lastLeft){lastLeft=left;if(left<=5&&left>0)beep(620,620,.14);if(left===0)snd('whistle')}
- if(spec)$('boardL').replaceChildren(...order.slice(0,10).map((i,k)=>{const v=V(i),l=document.createElement('li'),u=document.createElement('u'),n=document.createElement('b'),s=document.createElement('span'),b=document.createElement('b');n.textContent=k+1;s.textContent=nameOf(i);b.textContent=v?v.pts:0;l.append(u,n,s,b);return l}));
- if(a){const s=document.createElement('small'),k=order.indexOf(me.i)+1;s.textContent=k&&el>0?`第 ${k} 名`:'';$('mine').replaceChildren(`${me.pts||0} 分\n`,s);$('bP').classList.toggle('cd',a.cd>0);$('bG').classList.toggle('cd',!a.gd&&a.gs<.35)}else $('mine').textContent=''}
+ rank();
+ if(a){$('bP').classList.toggle('cd',a.cd>0);$('bG').classList.toggle('cd',!a.gd&&a.gs<.35)}}
+/* 左邊：全班總分排名；人太多放不下時，最後一格留給自己 */
+function rank(){const box=$('rank'),n=order.length,wide=!port(),low=wide&&vh<560&&!spec,H=vh-(port()?ctl:wide&&!spec?142:0)-14,cols=low?2:1,min=13,fit=Math.max(3,Math.floor(H/min)*cols),rows=Math.ceil(Math.min(n,fit)/cols),h=Math.min(spec||(wide&&!low)?27:19,Math.floor(H/Math.max(1,rows))),w=LW?LW-8:low?92:clamp((vw/S-WD)/2*S-34,90,210);
+ let ids=order.slice(0,fit);const mi=me?order.indexOf(me.i):-1;if(mi>=fit)ids[fit-1]=me.i;
+ box.style.gridTemplateRows=`repeat(${rows},${h}px)`;box.style.gridAutoColumns=w+'px';box.style.fontSize=Math.max(10,Math.min(h*.68,LW?LW*.14:18))+'px';
+ box.replaceChildren(...ids.map(i=>{const k=order.indexOf(i),v=V(i),l=document.createElement('li'),n=document.createElement('b'),s=document.createElement('span'),b=document.createElement('b');n.textContent=k+1;s.textContent=nameOf(i);b.textContent=v?v.pts:0;l.append(n,s,b);l.className=(v&&v.pts>0&&k<3?'p'+(k+1):'')+(me&&i===me.i?' me':'');return l}))}
 
 /* ========== 聲音 ========== */
 let AC=null,mute=false,nz=null;const wake=()=>{if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)();const b=AC.createBuffer(1,AC.sampleRate*.3,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;nz=b}catch{}if(AC&&AC.state==='suspended')AC.resume()};addEventListener('pointerdown',wake);addEventListener('keydown',wake);
