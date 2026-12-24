@@ -5,7 +5,7 @@
 <link rel="icon" href="data:,">
 <meta name="robots" content="noindex">
 <title>碰碰卡丁車</title>
-<meta name="claude:search" content="碰碰卡丁車：全班一起玩的 3D 多人卡丁車賽車遊戲。老師開房間，學生用手機輸入四位數房號或掃 QR code 加入，五個國家關卡（泰國、日本、台灣、美國、緬甸）各跑一圈，有橋、水、跳台、動物和專屬道具，可以甩尾、用氮氣加速、把別人撞飛。也可以自己和電腦車練習。Multiplayer classroom kart racing game.">
+<meta name="claude:search" content="碰碰卡丁車：全班一起玩的 3D 多人卡丁車賽車遊戲。我要開房間，學生用手機輸入四位數房號或掃 QR code 加入，五個國家關卡（泰國、日本、台灣、美國、緬甸）各跑一圈，有橋、水、跳台、動物和專屬道具，可以甩尾、用氮氣加速、把別人撞飛。也可以自己和電腦車練習。Multiplayer classroom kart racing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
 :root{--ink:#17233f;--red:#f0392b;--sun:#ffd21f;--sky:#27a9f0;--paper:#fff;
@@ -53,7 +53,7 @@ h1{margin:0;font-size:clamp(44px,11vw,92px);line-height:1.02;font-weight:900;col
    <button class="red" id="joinB">加入比賽</button>
    <p class="err" id="joinE" role="status"></p>
   </form>
-  <div class="row alt"><button class="white" id="soloB">自己練習</button><button id="hostB">老師開房間</button></div>
+  <div class="row alt"><button class="white" id="soloB">自己練習</button><button id="hostB">我要開房間</button></div>
   <p id="ver" style="margin:12px 0 0;font-size:14px;color:#5a6785"></p>
  </div>
 </section>
@@ -341,7 +341,7 @@ const send=o=>host?host.up(o):net&&net.up(o);
 function onDown(o){
  if(!o||typeof o!=='object')return;
  if(hid&&o.hid!==hid&&!host)return;if(!hid)hid=o.hid;
- if(o.bye){if(!host)leave('老師關閉了房間');return}
+ if(o.bye){if(!host)leave('房主關閉了房間');return}
  if(o.m){if(!(o.sq>=metaSq)||!Array.isArray(o.ps)||!TR[o.tr])return;metaSq=o.sq;M=o;
   if(me){const p=o.ps.find(p=>p[1]===me.id);if(p){me.i=p[0];hadMe=true;me.row=p}else{if(hadMe&&!host&&(o.k||[]).includes(me.id)){store.del('kartId');leave('你已離開房間，可以換個暱稱再加入');return}me.i=-1;send(['j',me.id,me.name])}}
   if(o.ph!=='lobby'&&o.rid!==rid){rid=o.rid;go=now()-o.el;view.clear();fini=0;snapSq=0;outHits=[];follow=null;outThr=[];seenT.clear();shots.forEach(q=>scene.remove(q.m));shots=[];items=makeItems(o.tr,o.hid+o.rid);world(o.tr);if(me)me.car=null;lastBeep=9}
@@ -641,12 +641,12 @@ const ui={
  phase(){if(!M||(!host&&!me))return;const h=!!host;
   $('hud').classList.toggle('spec',!(me&&me.car));$('endB').hidden=!(h&&!host.solo&&M.ph==='race');$('quitB').hidden=!(M.ph!=='lobby'&&(!h||host.solo));
   if(M.ph==='race'){show('hud');resShown=-1;return}
-  if(M.ph==='result'){show('res');const k=M.rid+'/'+M.ch;if(resShown!==k){resShown=k;M.ch?champ():results()}const n=$('resN');if(n)n.textContent=M.nx?`${M.tr<LAST?'下一關「'+TR[M.tr+1].name+'」':'總冠軍揭曉'}：${M.nx} 秒後`:h?'':'等老師開始';return}
-  resShown=-1;if(h){show('hostW');lobby()}else{show('wait');$('waitT').textContent=me.i>=0?`${me.name}，你在房間裡了！等老師開始`:'正在進入房間…'}},
+  if(M.ph==='result'){show('res');const k=M.rid+'/'+M.ch;if(resShown!==k){resShown=k;M.ch?champ():results()}const n=$('resN');if(n)n.textContent=M.nx?`${M.tr<LAST?'下一關「'+TR[M.tr+1].name+'」':'總冠軍揭曉'}：${M.nx} 秒後`:h?'':'等房主開始';return}
+  resShown=-1;if(h){show('hostW');lobby()}else{show('wait');$('waitT').textContent=me.i>=0?`${me.name}，你在房間裡了！等房主開始`:'正在進入房間…'}},
  };
 let lobKey='';
 function lobby(){ui.net();const ps=[...host.ps].filter(host.live).sort((a,b)=>b.sc-a.sc||a.i-b.i),k=JSON.stringify(ps.map(p=>[p.i,p.name,p.sc]));if(k===lobKey)return;lobKey=k;
- $('pcount').textContent=ps.length?`${ps.length} 台車準備好了`:'等同學加入…';
+ $('pcount').textContent=ps.length?`${ps.length} 台車準備好了`:'等大家加入…';
  $('plist').replaceChildren(...ps.map(p=>{const b=document.createElement('button');b.className='chip';b.style.background=hue(p.i);b.textContent=p.name+(p.sc?`　${p.sc} 分`:'');b.title='點一下請他離開';b.onclick=()=>{if(b.dataset.a){host.kick(p.id);return}b.dataset.a=1;b.textContent='再點一次移除';setTimeout(()=>{lobKey='';if(host)lobby()},2200)};return b}))}
 function results(){const ps=[...M.ps];$('resT').textContent=`${TR[M.tr].name} 成績`;const solo=host&&host.solo;
  $('resL').replaceChildren(...ps.map((p,k)=>{const l=document.createElement('li');if(me&&p[0]===me.i)l.className='me';for(const s of[k+1,p[2],p[4]?fmt(p[4]):`跑了 ${p[7]||0}%`,solo?'':`${p[3]} 分`]){const e=document.createElement('span');e.textContent=s;l.append(e)}return l}));
@@ -668,7 +668,7 @@ function join(){const name=$('nick').value.replace(/\s+/g,' ').trim(),code=$('co
  net=joinNet(code,onDown);show('wait');$('waitT').textContent='正在尋找房間…';
  const n=net,iv=setInterval(()=>{if(net!==n){clearInterval(iv);return}if(!n.ok())$('waitT').textContent=n.idle()>9000?`找不到房間 ${code}，請確認房號`:'正在尋找房間…';else if(n.idle()>5000&&M&&M.ph!=='race'){$('waitT').textContent='連線中斷，正在重新連…'}},700)}
 function openHost(code){reset();awake();host=makeHost({code});$('hcode').textContent=code;const u=location.origin+location.pathname+'#'+code;$('url').textContent=u.replace(/^https?:\/\//,'').replace(/#.*/,'');
- const q=qrcode(0,'M');q.addData(u);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});$('mePlay').checked=false;host.meta()}
+ const q=qrcode(0,'M');q.addData(u);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});$('mePlay').checked=false;host.meta();const nm=$('nick').value.trim();if(nm){store.set('kartName',nm);$('mePlay').checked=true;$('mePlay').dispatchEvent(new Event('change'))}}
 $('joinF').onsubmit=e=>{e.preventDefault();if(PREVIEW){$('joinE').textContent='這是試玩版，只能自己練習';return}join()};$('waitX').onclick=()=>leave();$('quitB').onclick=()=>leave();$('hostX').onclick=()=>leave();
 $('hostB').onclick=()=>{if(PREVIEW){$('joinE').textContent='這是試玩版，開房間要用正式網址';return}store.del('kartHost');openHost(String(1000+Math.floor(Math.random()*9000)))};
 $('endB').onclick=()=>host&&host.end();
@@ -676,14 +676,14 @@ $('cpB').onclick=async()=>{const u=location.origin+location.pathname+'#'+host.co
  const t=document.createElement('textarea');t.value=u;t.style.cssText='position:fixed;top:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text';document.body.append(t);t.select();t.setSelectionRange(0,999);try{ok=document.execCommand('copy')}catch{}t.remove()}
  b.textContent=ok?'已複製，貼到群組吧！':'複製失敗，請掃 QR code';clearTimeout(b.t);b.t=setTimeout(()=>b.textContent='複製連結',2500)};
 $('botB').onclick=()=>{for(let i=0;i<5;i++)host.add('b'+uid(),'電腦'+(host.ps.filter(p=>p.bot).length+1),true)};$('botX').onclick=()=>{host.ps=host.ps.filter(p=>!p.bot);host.meta()};
-$('mePlay').onchange=e=>{if(e.target.checked){me={id:'h'+host.hid,name:$('nick').value.trim()||'老師',i:-1,car:null};host.add(me.id,me.name)}else if(me){const id=me.id;me=null;host.ps=host.ps.filter(p=>p.id!==id);host.meta()}};
+$('mePlay').onchange=e=>{if(e.target.checked){me={id:'h'+host.hid,name:$('nick').value.trim()||'房主',i:-1,car:null};host.add(me.id,me.name)}else if(me){const id=me.id;me=null;host.ps=host.ps.filter(p=>p.id!==id);host.meta()}};
 $('soloB').onclick=()=>show('pick');$('pickX').onclick=()=>show('home');
-TR.forEach((T,i)=>{for(const[box,f]of[['lv',()=>{if(host.ps.some(host.live))host.start(i);else{$('pcount').textContent='還沒有車！先等同學加入，或加電腦車'}}],['pickL',()=>{reset();host=makeHost({code:'solo',solo:true});me={id:'solo',name:$('nick').value.trim()||'我',i:-1,car:null};host.add('solo',me.name);for(let k=0;k<11;k++)host.add('b'+k,'電腦'+(k+1),true);host.start(i)}]]){const b=document.createElement('button');b.style.background=T.btn;b.textContent=`${i+1} ${T.name}`;b.onclick=f;$(box).append(b)}});
+TR.forEach((T,i)=>{for(const[box,f]of[['lv',()=>{if(host.ps.some(host.live))host.start(i);else{$('pcount').textContent='還沒有車！先等大家加入，或加電腦車'}}],['pickL',()=>{reset();host=makeHost({code:'solo',solo:true});me={id:'solo',name:$('nick').value.trim()||'我',i:-1,car:null};host.add('solo',me.name);for(let k=0;k<11;k++)host.add('b'+k,'電腦'+(k+1),true);host.start(i)}]]){const b=document.createElement('button');b.style.background=T.btn;b.textContent=`${i+1} ${T.name}`;b.onclick=f;$(box).append(b)}});
 $('nick').value=store.get('kartName')||'';const hc=location.hash.slice(1);if(/^\d{4}$/.test(hc))$('code').value=hc;
 size();show('home');requestAnimationFrame(frame);
 {const o=JSON.parse(store.get('kartHost')||'null');if(o&&o.code)openHost(o.code)}
 /* 版本：停在首頁時若網站有新版，自動換成新版 */
-const VER='14';$('ver').textContent=`第 ${VER} 版・${TR.length} 個國家`;
+const VER='15';$('ver').textContent=`第 ${VER} 版・${TR.length} 個國家`;
 const fresh=async()=>{if(PREVIEW||host||net||$('home').hidden)return;try{const h=await(await fetch(location.pathname,{cache:'no-store'})).text(),v=(h.match(/const VER='(\d+)'/)||[])[1];if(+v>+VER&&!host&&!net&&!$('home').hidden&&!$('nick').matches(':focus'))location.replace(location.pathname+'?v='+v+location.hash)}catch{}};
 fresh();document.addEventListener('visibilitychange',()=>document.hidden||fresh());setInterval(fresh,60000);
 window.kartDebug={R,get me(){return me},get host(){return host},get M(){return M},get lag(){return lagMs},view,TR};
